@@ -37,7 +37,7 @@ export const connectDB = async (): Promise<Db> => {
       bookingDate: 1,
     });
 
-    // Slot-lock index
+    // Booking slot-lock indexes
     await database.collection("bookingSlots").createIndex(
       {
         studioId: 1,
@@ -48,6 +48,10 @@ export const connectDB = async (): Promise<Db> => {
         unique: true,
       },
     );
+
+    await database.collection("bookingSlots").createIndex({
+      bookingId: 1,
+    });
 
     // Wishlist indexes
     await database.collection("wishlists").createIndex(
