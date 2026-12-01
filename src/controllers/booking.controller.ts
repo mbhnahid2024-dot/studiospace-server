@@ -93,6 +93,11 @@ export const createBooking = catchAsync(async (req, res) => {
   const hours = (endMinutes - startMinutes) / 60;
   const now = new Date();
 
+  // Calculate rental charge plus security deposit
+  const rentalCost = hours * studio.hourlyRate;
+  const totalCost =
+    Math.round((rentalCost + studio.securityDeposit) * 100) / 100;
+
   const doc: Booking = {
     studioId,
     studioTitle: studio.title,
@@ -116,7 +121,7 @@ export const createBooking = catchAsync(async (req, res) => {
     hourlyRateSnapshot: studio.hourlyRate,
     securityDepositSnapshot: studio.securityDeposit,
 
-    totalCost: Math.round(hours * studio.hourlyRate * 100) / 100,
+    totalCost,
 
     status: "Pending",
 
@@ -272,6 +277,31 @@ export const confirmBooking = catchAsync(async (req, res) => {
     throw new AppError("Only pending bookings can be confirmed", 409);
   }
 
+  // Atomically claim this booking.
+  // Only one simultaneous request can claim it.
+  const claimed = await bookings().findOneAndUpdate(
+    {
+      _id: booking._id!,
+      status: "Pending",
+      confirmingAt: { $exists: false },
+    },
+    {
+      $set: {
+        confirmingAt: new Date(),
+      },
+    },
+    {
+      returnDocument: "after",
+    },
+  );
+
+  if (!claimed) {
+    throw new AppError(
+      "This booking is already being confirmed or its status has changed",
+      409,
+    );
+  }
+
   const slots = [];
 
   for (
@@ -288,13 +318,55 @@ export const confirmBooking = catchAsync(async (req, res) => {
   }
 
   try {
-    // The unique MongoDB index protects overlapping confirmations
+    // Unique MongoDB index protects against overlapping bookings
     await bookingSlots().insertMany(slots, { ordered: true });
+
+    // Confirm the booking and remove the temporary claim
+    const updated = await bookings().findOneAndUpdate(
+      {
+        _id: booking._id!,
+        status: "Pending",
+        confirmingAt: { $exists: true },
+      },
+      {
+        $set: {
+          status: "Confirmed",
+          updatedAt: new Date(),
+        },
+        $unset: {
+          confirmingAt: "",
+        },
+      },
+      {
+        returnDocument: "after",
+      },
+    );
+
+    if (!updated) {
+      throw new AppError("Booking status changed during confirmation", 409);
+    }
+
+    return sendResponse(res, {
+      message: "Booking confirmed successfully",
+      data: updated,
+    });
   } catch (error) {
-    // Remove any partially inserted locks
+    // Remove only this booking's locks
     await bookingSlots().deleteMany({
       bookingId: booking._id!,
     });
+
+    // Release this booking's temporary claim
+    await bookings().updateOne(
+      {
+        _id: booking._id!,
+      },
+      {
+        $unset: {
+          confirmingAt: "",
+        },
+      },
+    );
 
     if ((error as { code?: number }).code === 11000) {
       throw new AppError(
@@ -305,33 +377,6 @@ export const confirmBooking = catchAsync(async (req, res) => {
 
     throw error;
   }
-
-  const updated = await bookings().findOneAndUpdate(
-    {
-      _id: booking._id!,
-      status: "Pending",
-    },
-    {
-      $set: {
-        status: "Confirmed",
-        updatedAt: new Date(),
-      },
-    },
-    { returnDocument: "after" },
-  );
-
-  if (!updated) {
-    await bookingSlots().deleteMany({
-      bookingId: booking._id!,
-    });
-
-    throw new AppError("Booking status changed. Please refresh", 409);
-  }
-
-  return sendResponse(res, {
-    message: "Booking confirmed successfully",
-    data: updated,
-  });
 });
 
 // Host completes a confirmed booking

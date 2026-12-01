@@ -1,6 +1,3 @@
-import { registerWishlistRoutes } from "./routes/wishlist.routes.js";
-import { registerReviewRoutes } from "./routes/review.routes.js";
-import { registerDashboardRoutes } from "./routes/dashboard.routes.js";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -15,6 +12,11 @@ import { registerAuthRoutes } from "./routes/auth.routes.js";
 import { registerSessionRoutes } from "./routes/session.routes.js";
 import { registerStudioRoutes } from "./routes/studio.routes.js";
 import { registerBookingRoutes } from "./routes/booking.routes.js";
+import { registerWishlistRoutes } from "./routes/wishlist.routes.js";
+import { registerReviewRoutes } from "./routes/review.routes.js";
+import { registerDashboardRoutes } from "./routes/dashboard.routes.js";
+import { registerUploadRoutes } from "./routes/upload.routes.js";
+import { registerInvoiceRoutes } from "./routes/invoice.routes.js";
 
 import csrfProtection from "./middleware/csrf.js";
 import globalErrorHandler from "./middleware/globalErrorHandler.js";
@@ -80,6 +82,9 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
   // Booking routes
   registerBookingRoutes(app);
 
+  // Invoice routes
+  registerInvoiceRoutes(app);
+
   // Wishlist routes
   registerWishlistRoutes(app);
 
@@ -88,6 +93,10 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
 
   // Dashboard routes
   registerDashboardRoutes(app);
+
+  // Image upload routes
+  registerUploadRoutes(app);
+
   // Not found and global error handlers
   app.use(notFound);
   app.use(globalErrorHandler);
