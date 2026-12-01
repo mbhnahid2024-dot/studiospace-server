@@ -11,6 +11,7 @@ import { createAuth } from "./config/auth.js";
 import { registerAuthRoutes } from "./routes/auth.routes.js";
 import { registerSessionRoutes } from "./routes/session.routes.js";
 import { registerStudioRoutes } from "./routes/studio.routes.js";
+import { registerBookingRoutes } from "./routes/booking.routes.js";
 
 import csrfProtection from "./middleware/csrf.js";
 import globalErrorHandler from "./middleware/globalErrorHandler.js";
@@ -19,6 +20,7 @@ import notFound from "./middleware/notFound.js";
 export const createApp = (auth: ReturnType<typeof createAuth>) => {
   const app = express();
 
+  // Security middleware
   app.use(helmet());
 
   app.use(
@@ -32,6 +34,7 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
     app.use(morgan("dev"));
   }
 
+  // API rate limiter
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 100,
@@ -45,9 +48,10 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
 
   app.use("/api", apiLimiter);
 
-  // Better Auth handles its own authentication endpoints
+  // Better Auth routes
   registerAuthRoutes(app, auth);
 
+  // Body parsers
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true, limit: "10mb" }));
   app.use(cookieParser());
@@ -61,15 +65,19 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
     });
   });
 
-  // Protect state-changing API requests
+  // CSRF protection
   app.use("/api", csrfProtection);
 
-  // JWT session routes
+  // Authentication session routes
   registerSessionRoutes(app, auth);
 
   // Studio CRUD routes
   registerStudioRoutes(app);
 
+  // Booking routes
+  registerBookingRoutes(app);
+
+  // Not found and global error handlers
   app.use(notFound);
   app.use(globalErrorHandler);
 
