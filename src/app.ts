@@ -7,18 +7,19 @@ import rateLimit from "express-rate-limit";
 
 import { env } from "./config/env.js";
 import { createAuth } from "./config/auth.js";
-import { registerAuthRoutes } from "./routes/auth.routes.js";
 
+import { registerAuthRoutes } from "./routes/auth.routes.js";
+import { registerSessionRoutes } from "./routes/session.routes.js";
+
+import csrfProtection from "./middleware/csrf.js";
 import globalErrorHandler from "./middleware/globalErrorHandler.js";
 import notFound from "./middleware/notFound.js";
 
 export const createApp = (auth: ReturnType<typeof createAuth>) => {
   const app = express();
 
-  // Security headers
   app.use(helmet());
 
-  // CORS configuration
   app.use(
     cors({
       origin: env.CLIENT_URL,
@@ -26,12 +27,10 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
     }),
   );
 
-  // Request logging
   if (env.NODE_ENV !== "test") {
     app.use(morgan("dev"));
   }
 
-  // Rate limiter
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 100,
@@ -45,14 +44,11 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
 
   app.use("/api", apiLimiter);
 
-  // Better Auth routes must come before body parsers
+  // Better Auth handles its own authentication endpoints
   registerAuthRoutes(app, auth);
 
-  // Request body parsers
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-
-  // Cookie parser
   app.use(cookieParser());
 
   // Health check
@@ -64,10 +60,13 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
     });
   });
 
-  // 404 handler
-  app.use(notFound);
+  // Protect state-changing API requests
+  app.use("/api", csrfProtection);
 
-  // Global error handler
+  // JWT session routes
+  registerSessionRoutes(app, auth);
+
+  app.use(notFound);
   app.use(globalErrorHandler);
 
   return app;
