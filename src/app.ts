@@ -10,6 +10,7 @@ import { createAuth } from "./config/auth.js";
 
 import { registerAuthRoutes } from "./routes/auth.routes.js";
 import { registerSessionRoutes } from "./routes/session.routes.js";
+import { registerStudioRoutes } from "./routes/studio.routes.js";
 
 import csrfProtection from "./middleware/csrf.js";
 import globalErrorHandler from "./middleware/globalErrorHandler.js";
@@ -65,6 +66,9 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
 
   // JWT session routes
   registerSessionRoutes(app, auth);
+
+  // Studio CRUD routes
+  registerStudioRoutes(app);
 
   app.use(notFound);
   app.use(globalErrorHandler);
