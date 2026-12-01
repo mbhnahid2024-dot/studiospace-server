@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.29",
     "better-auth": "^1.7.29",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
