@@ -1,3 +1,6 @@
+import { registerWishlistRoutes } from "./routes/wishlist.routes.js";
+import { registerReviewRoutes } from "./routes/review.routes.js";
+import { registerDashboardRoutes } from "./routes/dashboard.routes.js";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -77,6 +80,14 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
   // Booking routes
   registerBookingRoutes(app);
 
+  // Wishlist routes
+  registerWishlistRoutes(app);
+
+  // Review routes
+  registerReviewRoutes(app);
+
+  // Dashboard routes
+  registerDashboardRoutes(app);
   // Not found and global error handlers
   app.use(notFound);
   app.use(globalErrorHandler);

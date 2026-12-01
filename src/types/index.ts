@@ -77,3 +77,19 @@ export interface BookingSlot extends Document {
   hour: number;
   bookingId: ObjectId;
 }
+
+export interface Wishlist extends Document {
+  userId: string;
+  studioId: ObjectId;
+  createdAt: Date;
+}
+
+export interface Review extends Document {
+  studioId: ObjectId;
+  userId: string;
+  userName: string;
+  userImage: string | null;
+  rating: number;
+  comment: string;
+  createdAt: Date;
+}
