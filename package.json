@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.29",
-    "@types/node": "^26.6.11",
+    "@types/node": "^20.19.43",
     "better-auth": "^1.7.29",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -36,7 +36,7 @@
     "@types/pdfkit": "^0.17.7",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^5.9.3"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
