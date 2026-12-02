@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import path from "path";
 
 import { env } from "./config/env.js";
 import { createAuth } from "./config/auth.js";
@@ -42,7 +43,7 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
   // API rate limiter
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 100,
+    limit: env.NODE_ENV === "production" ? 100 : 5000,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: {
@@ -60,6 +61,9 @@ export const createApp = (auth: ReturnType<typeof createAuth>) => {
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true, limit: "10mb" }));
   app.use(cookieParser());
+
+  // Serve uploaded files
+  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
   // Health check
   app.get("/api/health", (_req, res) => {
