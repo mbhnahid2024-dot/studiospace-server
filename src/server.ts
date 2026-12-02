@@ -1,7 +1,7 @@
 import { connectDB, getMongoClient } from "./config/db.js";
 import { env } from "./config/env.js";
 import { createAuth } from "./config/auth.js";
-import { createApp } from "./app.js";
+import { createApp } from "./application.js";
 
 const startServer = async (): Promise<void> => {
   try {
